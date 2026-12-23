@@ -1,0 +1,11 @@
+# Built binaries
+/ssh-break-glass-agent
+*.exe
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
+.idea/
