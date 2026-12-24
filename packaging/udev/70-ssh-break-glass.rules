@@ -1,0 +1,7 @@
+# Flipper Zero in USB serial mode (the "Sign over USB" screen of the break-glass app).
+#
+# Matches the vendor, product and manufacturer string together, so no other
+# serial device is affected. TAG+="uaccess" gives the user at the local seat
+# access to the port, so no dialout group is needed. ID_MM_DEVICE_IGNORE stops
+# ModemManager from probing the port, which would hold it open.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="5740", ATTRS{manufacturer}=="Flipper Devices Inc.", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"

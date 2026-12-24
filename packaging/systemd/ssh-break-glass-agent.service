@@ -1,0 +1,31 @@
+[Unit]
+Description=Break-glass SSH agent for a Flipper Zero
+Documentation=man:ssh-break-glass-agent(1)
+Requires=ssh-break-glass-agent.socket
+After=ssh-break-glass-agent.socket
+
+[Service]
+# Started by the socket unit, which passes the listening socket. The Flipper is
+# found by its USB identity on each use, so no device path is configured here.
+Type=simple
+ExecStart=/usr/bin/ssh-break-glass-agent
+
+# The agent needs the serial device and its own socket, and nothing else.
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service

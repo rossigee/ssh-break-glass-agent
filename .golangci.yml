@@ -1,0 +1,9 @@
+version: "2"
+linters:
+  exclusions:
+    rules:
+      # Test fakes write to in-memory pipes and close them at the end of a test.
+      # A failed write or close there shows up as a test failure, so these are exempt.
+      - path: _test\.go
+        linters:
+          - errcheck

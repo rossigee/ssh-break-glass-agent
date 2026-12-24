@@ -1,0 +1,79 @@
+.TH SSH-BREAK-GLASS-AGENT 1 "2026" "ssh-break-glass-agent" "User Commands"
+.SH NAME
+ssh-break-glass-agent \- ssh-agent backed by an offline Flipper Zero key
+.SH SYNOPSIS
+.B ssh-break-glass-agent
+[\fB\-serial\fR \fIdevice\fR]
+[\fB\-socket\fR \fIpath\fR]
+.br
+.B ssh-break-glass-agent
+\fB\-version\fR
+.SH DESCRIPTION
+.B ssh-break-glass-agent
+lists a Flipper Zero's Ed25519 break-glass key to
+.BR ssh (1)
+through the ssh-agent protocol. When
+.B ssh
+needs a signature, the agent sends the data to the device over USB serial. The
+device shows the SHA256 of the data and signs only after a button press on the
+device. The signature goes back to
+.BR ssh .
+The private key never leaves the device.
+.PP
+The agent holds no keys itself. It cannot add, remove, lock or unlock keys.
+.PP
+Normally the agent is started by the systemd user socket
+.BR ssh\-break\-glass\-agent.socket ,
+which places the socket in the runtime directory and starts the agent on first use.
+.SH OPTIONS
+.TP
+.BI \-serial " device"
+The serial device, for example
+.IR /dev/ttyACM0 .
+When omitted, the Flipper is found by its USB identity on each use, so an
+unplug and replug needs no restart. More than one matching device is an error.
+.TP
+.BI \-socket " path"
+The Unix socket to listen on. Required unless the agent is started by systemd
+socket activation. A socket that another agent is answering on is never replaced.
+.TP
+.B \-version
+Print the version and exit.
+.SH USING THE AGENT
+Put the Flipper in the "Sign over USB" screen of the break-glass app, then in a
+shell:
+.PP
+.nf
+.RS
+systemctl \-\-user enable \-\-now ssh\-break\-glass\-agent.socket
+export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh\-break\-glass\-agent.sock"
+ssh host
+.RE
+.fi
+.PP
+Before pressing OK, compare the 64 hex characters on the device with the
+\(lqsigning request\(rq line in the agent's log (
+.BR journalctl \ \-\-user \ \-u
+.IR ssh\-break\-glass\-agent ).
+Press OK to approve or Back to deny. The device waits 30 seconds for a press.
+.SH FILES
+.TP
+.I /usr/lib/udev/rules.d/70-ssh-break-glass.rules
+Gives the logged-in user access to the Flipper's serial port and keeps
+ModemManager away from it.
+.TP
+.I /usr/lib/systemd/user/ssh-break-glass-agent.socket
+.TP
+.I /usr/lib/systemd/user/ssh-break-glass-agent.service
+The user socket and service units.
+.SH SECURITY
+Do not enable agent forwarding (\fBForwardAgent\fR) to a host you do not trust
+with the break-glass key: the device shows the hash of the data, not the host
+that asked. Each signature needs a button press on the device.
+.SH SEE ALSO
+.BR ssh (1),
+.BR ssh-add (1),
+.BR ssh-agent (1),
+.BR systemd.socket (5)
+.PP
+The serial protocol is described in PROTOCOL.md in the ssh-break-glass repository.
