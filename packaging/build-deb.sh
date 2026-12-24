@@ -25,6 +25,7 @@ CGO_ENABLED=0 GOOS=linux GOARCH="$goarch" \
     go build -trimpath -ldflags "-s -w -X main.version=$version" \
     -o build/ssh-break-glass-agent .
 gzip -9n -c packaging/man/ssh-break-glass-agent.1 > build/ssh-break-glass-agent.1.gz
+gzip -9n -c packaging/changelog.Debian > build/changelog.gz
 
 # nfpm reads the paths in packaging/nfpm.yaml relative to the repository root.
 mkdir -p "$outdir"

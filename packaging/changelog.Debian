@@ -1,0 +1,6 @@
+ssh-break-glass-agent (0.1.0) unstable; urgency=medium
+
+  * Initial release: ssh-agent backed by an offline Flipper Zero break-glass
+    key, with systemd user socket activation and a udev rule.
+
+ -- Ross Golder <ross@golder.org>  Thu, 24 Dec 2026 00:00:00 +0000

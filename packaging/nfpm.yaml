@@ -6,7 +6,7 @@ platform: linux
 version: "${VERSION}"
 section: admin
 priority: optional
-maintainer: "rossigee <https://github.com/rossigee>"
+maintainer: "Ross Golder <ross@golder.org>"
 description: |
   ssh-agent backed by an offline Flipper Zero break-glass key.
   The agent lists the device's Ed25519 key to ssh. Each signature needs a
@@ -61,6 +61,11 @@ contents:
 
   - src: CHANGELOG.md
     dst: /usr/share/doc/ssh-break-glass-agent/changelog.md
+    file_info:
+      mode: 0644
+
+  - src: build/changelog.gz
+    dst: /usr/share/doc/ssh-break-glass-agent/changelog.gz
     file_info:
       mode: 0644
 
