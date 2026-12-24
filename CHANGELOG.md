@@ -15,6 +15,10 @@
 - Errors name the likely cause: permission denied, port in use, or no reply from the device.
 - Debian package for Ubuntu 26.04 (amd64 and arm64), with a systemd user socket and a udev rule.
 
+### Fixed
+
+- The user service failed to start with status 218 (CAPABILITIES) on a user manager without CAP_SETPCAP. `ProtectKernelModules=yes` and `ProtectClock=yes` make systemd drop CAP_SYS_MODULE and CAP_SYS_TIME from the bounding set, which that user manager refuses. The agent does neither, so both directives are removed.
+
 ## 0.1.0
 
 - First public version: ssh-agent over USB serial to the Flipper Zero break-glass key.
