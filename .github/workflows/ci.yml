@@ -43,10 +43,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Pinned to the firmware commit that holds the vectors. Update the commit when the vectors change.
       - name: Compare with the firmware repository's vectors
         run: |
           curl --fail --silent --show-error --location \
-            https://raw.githubusercontent.com/rossigee/ssh-break-glass/master/tests/vectors/protocol-v1.json \
+            https://raw.githubusercontent.com/rossigee/ssh-break-glass/ba5ba5f2b920f6ad17b2533c6c7b6c5e9209bf37/tests/vectors/protocol-v1.json \
             --output "$RUNNER_TEMP/protocol-v1.json"
           cmp "$RUNNER_TEMP/protocol-v1.json" testdata/protocol-v1.json
 
