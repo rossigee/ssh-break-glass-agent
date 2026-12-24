@@ -1,0 +1,68 @@
+{
+  "protocol_version": 1,
+  "crc": {
+    "algorithm": "CRC-16/CCITT-FALSE",
+    "check_input": "123456789",
+    "check_value": "0x29B1"
+  },
+  "byte_order": "little-endian",
+  "vectors": [
+    {
+      "name": "hello",
+      "description": "HELLO, no payload",
+      "type": 1,
+      "payload": "",
+      "frame": "a5010000c3e5"
+    },
+    {
+      "name": "hello_response",
+      "description": "HELLO_RESPONSE: protocol 1 and a 32-byte Ed25519 public key (bytes 00..1f)",
+      "type": 129,
+      "payload": "01000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "frame": "a581210001000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f21e5"
+    },
+    {
+      "name": "sign_request",
+      "description": "SIGN_REQUEST: id 7, label 'ssh', data 'test'",
+      "type": 2,
+      "payload": "0700000003737368040074657374",
+      "frame": "a5020e0007000000037373680400746573743825"
+    },
+    {
+      "name": "sign_response_approved",
+      "description": "SIGN_RESPONSE: id 7, APPROVED, 64-byte signature (bytes 00..3f)",
+      "type": 130,
+      "payload": "0700000000000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "frame": "a58245000700000000000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4288"
+    },
+    {
+      "name": "sign_response_denied",
+      "description": "SIGN_RESPONSE: id 7, DENIED, no signature",
+      "type": 130,
+      "payload": "0700000001",
+      "frame": "a58205000700000001850b"
+    },
+    {
+      "name": "sign_response_bad_request",
+      "description": "SIGN_RESPONSE: id 0, BAD_REQUEST, no signature",
+      "type": 130,
+      "payload": "0000000003",
+      "frame": "a58205000000000003134c"
+    },
+    {
+      "name": "hello_bad_crc",
+      "description": "HELLO with the CRC low byte flipped: must be rejected",
+      "type": 1,
+      "payload": "",
+      "frame": "a5010000c2e5",
+      "reject": true
+    },
+    {
+      "name": "oversize_payload",
+      "description": "Payload length 1101: must not be encoded or accepted",
+      "type": 2,
+      "payload_length": 1101,
+      "reject": true
+    }
+  ]
+}

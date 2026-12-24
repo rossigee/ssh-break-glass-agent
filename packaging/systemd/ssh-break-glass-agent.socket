@@ -1,0 +1,13 @@
+[Unit]
+Description=Break-glass SSH agent socket for a Flipper Zero
+Documentation=man:ssh-break-glass-agent(1)
+
+[Socket]
+# The agent listens for ssh clients in the user's runtime directory. It is
+# started on the first connection, so an idle agent uses no resources.
+ListenStream=%t/ssh-break-glass-agent.sock
+SocketMode=0600
+DirectoryMode=0700
+
+[Install]
+WantedBy=sockets.target

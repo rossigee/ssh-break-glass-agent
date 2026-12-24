@@ -1,0 +1,170 @@
+name: ci
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*.*.*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: format, vet, lint, tests and vulnerabilities
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Formatting
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "not gofmt-clean:" >&2
+            echo "$unformatted" >&2
+            exit 1
+          fi
+      - name: Vet
+        run: go vet ./...
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.16.0
+      - name: Race-enabled tests
+        run: go test -race -count=1 ./...
+      - name: Vulnerability check
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  vectors:
+    name: protocol vectors match the firmware repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Pinned to the firmware commit that holds the vectors. Update the commit when the vectors change.
+      - name: Compare with the firmware repository's vectors
+        run: |
+          curl --fail --silent --show-error --location \
+            https://raw.githubusercontent.com/rossigee/ssh-break-glass/ba5ba5f2b920f6ad17b2533c6c7b6c5e9209bf37/tests/vectors/protocol-v1.json \
+            --output "$RUNNER_TEMP/protocol-v1.json"
+          cmp "$RUNNER_TEMP/protocol-v1.json" testdata/protocol-v1.json
+
+  e2e:
+    name: end-to-end with a fake device (approve and deny)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        decision: [approve, deny]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the test dependencies
+        run: |
+          python -m pip install -r test/requirements.txt
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends openssh-client
+      - name: Run the end-to-end check
+        run: python test/e2e.py ${{ matrix.decision }}
+
+  package:
+    name: Debian packages (${{ matrix.arch }})
+    needs: [go, vectors, e2e]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Install nfpm
+        run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
+      - name: Build the package
+        run: |
+          version=$(git describe --tags --always --dirty | sed 's/^v//')
+          case "$version" in
+            [0-9]*) ;;
+            *) version="0.0.0+$version" ;;
+          esac
+          gobin=$(go env GOPATH)/bin
+          PATH="$gobin:$PATH"
+          packaging/build-deb.sh "$version" "${{ matrix.arch }}" dist
+      - name: Upload the package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ssh-break-glass-agent-${{ matrix.arch }}
+          path: dist/*.deb
+          if-no-files-found: error
+
+  install-test:
+    name: install, check and purge on Ubuntu 26.04 (amd64)
+    needs: [package]
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ssh-break-glass-agent-amd64
+          path: dist
+      - name: Install the package
+        run: |
+          apt-get update
+          # The checks below need systemd-analyze (systemd), udevadm (udev) and man (man-db),
+          # which the base image does not include.
+          apt-get install -y --no-install-recommends ./dist/ssh-break-glass-agent_*_amd64.deb lintian systemd udev man-db
+      - name: Check the installed files
+        run: |
+          test -x /usr/bin/ssh-break-glass-agent
+          /usr/bin/ssh-break-glass-agent -version
+          systemd-analyze verify /usr/lib/systemd/user/ssh-break-glass-agent.socket /usr/lib/systemd/user/ssh-break-glass-agent.service
+          udevadm verify /usr/lib/udev/rules.d/70-ssh-break-glass.rules
+          man -w ssh-break-glass-agent
+      - name: Lint the package
+        run: lintian --fail-on error ./dist/ssh-break-glass-agent_*_amd64.deb
+      - name: Purge
+        run: apt-get purge -y ssh-break-glass-agent
+
+  release:
+    name: Release (tag)
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [install-test, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the tag is semver
+        env:
+          TAG: ${{ github.ref_name }}
+        run: echo "$TAG" | grep -E -q '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' || { echo "tag $TAG is not vMAJOR.MINOR.PATCH"; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ssh-break-glass-agent-*
+          path: dist
+          merge-multiple: true
+      - name: Checksum the packages
+        run: |
+          cd dist
+          sha256sum ./*.deb > SHA256SUMS
+      - name: Attest the build
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/*.deb
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" --verify-tag --generate-notes dist/*.deb dist/SHA256SUMS

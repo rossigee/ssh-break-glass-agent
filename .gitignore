@@ -9,3 +9,5 @@ Thumbs.db
 *~
 .vscode/
 .idea/
+# Build output of packaging/build-deb.sh
+/build/
