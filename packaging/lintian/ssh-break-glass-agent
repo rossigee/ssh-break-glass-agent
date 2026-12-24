@@ -1,0 +1,3 @@
+# The agent is a Go program built with CGO_ENABLED=0, so it is statically linked
+# by design. It needs no shared libraries beyond the kernel interface.
+ssh-break-glass-agent: statically-linked-binary

@@ -44,8 +44,13 @@ contents:
     file_info:
       mode: 0644
 
-  - src: LICENSE
+  - src: packaging/copyright
     dst: /usr/share/doc/ssh-break-glass-agent/copyright
+    file_info:
+      mode: 0644
+
+  - src: packaging/lintian/ssh-break-glass-agent
+    dst: /usr/share/lintian/overrides/ssh-break-glass-agent
     file_info:
       mode: 0644
 
