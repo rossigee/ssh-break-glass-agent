@@ -120,7 +120,9 @@ jobs:
       - name: Install the package
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ./dist/ssh-break-glass-agent_*_amd64.deb lintian
+          # The checks below need systemd-analyze (systemd), udevadm (udev) and man (man-db),
+          # which the base image does not include.
+          apt-get install -y --no-install-recommends ./dist/ssh-break-glass-agent_*_amd64.deb lintian systemd udev man-db
       - name: Check the installed files
         run: |
           test -x /usr/bin/ssh-break-glass-agent
